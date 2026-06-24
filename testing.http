@@ -1,0 +1,57 @@
+### Đăng nhập (Lấy Access Token & Refresh Token)
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "password123"
+}
+
+> {%
+    client.global.set("access_token", response.body.token);
+    client.global.set("refresh_token", response.body.refreshToken);
+%}
+
+###
+
+### Gọi API nghiệp vụ (Thành công)
+GET http://localhost:8080/api/test/user
+Authorization: Bearer {{access_token}}
+
+###
+
+### Cố tình dùng token hết hạn hoặc sai (Lỗi 401)
+GET http://localhost:8080/api/test/user
+Authorization: Bearer INVALID_TOKEN_OR_EXPIRED
+
+###
+
+### Dùng Refresh Token lấy Access Token mới
+POST http://localhost:8080/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refresh_token}}"
+}
+
+> {%
+    client.global.set("new_access_token", response.body.accessToken);
+%}
+
+###
+
+### Gọi API nghiệp vụ với Access Token mới (Thành công)
+GET http://localhost:8080/api/test/user
+Authorization: Bearer {{new_access_token}}
+
+###
+
+### Đăng xuất (Thu hồi toàn bộ Token)
+POST http://localhost:8080/api/auth/logout
+Authorization: Bearer {{new_access_token}}
+
+###
+
+### Gọi lại API bằng token cũ sau khi đăng xuất (Lỗi 401 do token đã bị revoked trong DB)
+GET http://localhost:8080/api/test/user
+Authorization: Bearer {{new_access_token}}
